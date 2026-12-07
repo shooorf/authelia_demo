@@ -313,13 +313,23 @@ def main() -> None:
         )
 
     print("\n--- Команды для применения на сервере (строго по одной) ---")
+    has_users_db = (config_path.parent / "users_db.yml").is_file()
     cp_conf = f"sudo install -m 600 -o authelia -g authelia {q_conf} /etc/authelia/configuration.yml"
     cp_users = "sudo install -m 600 -o authelia -g authelia users_db.yml /etc/authelia/users_database.yml"
     cp_html = f"sudo install -D -m 644 {q_html} /var/www/demo_portal/index.html"
     cp_demo = f"sudo install -m 644 {q_demo} /etc/nginx/sites-available/demo.conf"
 
+    cmds: list[str] = []
+    if not has_users_db:
+        cmds.extend([
+            "cp users_db.yml.template users_db.yml && chmod 600 users_db.yml",
+            "# Отредактируйте users_db.yml и внесите туда пользователей с группами из списка выше",
+        ])
+    elif args.init:
+        cmds.append("chmod 600 users_db.yml")
+
     if args.init:
-        cmds = [
+        cmds.extend([
             "sudo install -d -m 750 -o authelia -g authelia /etc/authelia /var/lib/authelia /var/log/authelia",
             cp_conf,
             cp_users,
@@ -331,15 +341,18 @@ def main() -> None:
             "sudo nginx -t",
             "sudo systemctl enable authelia && sudo systemctl restart authelia",
             "sudo systemctl reload nginx",
-        ]
+        ])
     elif had_prev and not changed["configuration.yml"] and any(changed.values()):
-        cmds = ["# Конфиг Authelia не изменился — рестарт authelia не нужен (сессии сохранятся):"]
+        if not has_users_db:
+            cmds.append(cp_users)
+        cmds.append("# Конфиг Authelia не изменился — рестарт authelia не нужен (сессии сохранятся):")
         if changed["index.html"]:
             cmds.append(cp_html)
         if changed["demo.conf"]:
             cmds.extend([cp_demo, "sudo nginx -t && sudo systemctl reload nginx"])
     else:
-        cmds = []
+        if not has_users_db:
+            cmds.append(cp_users)
         if had_prev and not any(changed.values()):
             cmds.append("# Файлы в build/ не изменились с прошлого запуска (команды на случай, если ещё не скопированы):")
         cmds.extend([
@@ -351,8 +364,11 @@ def main() -> None:
         ])
     print("\n".join(cmds))
 
-    if not args.init:
-        print(f"\n# Если менялся users_db.yml (подхватывается на лету без рестарта):\n{cp_users}")
+    if not args.init and has_users_db:
+        print(
+            "\n# Если менялся users_db.yml (подхватывается на лету без рестарта):\n"
+            f"chmod 600 users_db.yml && {cp_users}"
+        )
 
 
 if __name__ == "__main__":
