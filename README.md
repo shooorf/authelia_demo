@@ -98,7 +98,13 @@
 
 ## 4. Повседневная работа (обновление конфигурации без `--init`)
 
-- **Добавить или изменить пользователя:** отредактируйте `users_db.yml` (сохраняя на нём локальные права `600`) и скопируйте его в `/etc/authelia/users_database.yml` с правами `authelia:authelia` `0600` (команду напоминает `apply.py`). Благодаря `watch: true` Authelia подхватывает изменения пользователей на лету без рестарта.
+- **Добавить или изменить пользователя:**
+  1. Отредактируйте `users_db.yml`.
+  2. Скопируйте его в `/etc/authelia/users_database.yml`:
+     ```bash
+     chmod 600 users_db.yml && sudo install -m 600 -o authelia -g authelia users_db.yml /etc/authelia/users_database.yml
+     ```
+  3. Благодаря `watch: true` Authelia подхватывает изменения пользователей на лету без рестарта.
 - **Добавить или изменить стенд / настройки:** отредактируйте `portal.toml` и запустите генератор **без `--init`**:
   ```bash
   python3 apply.py
