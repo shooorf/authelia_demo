@@ -2,13 +2,15 @@
 
 ## 1. Что установить (Ubuntu 24.04 / Debian 12+)
 
-- **Nginx** (`>= 1.20`) и **Certbot**:
+- **Nginx** (`>= 1.20`), **Certbot** и утилиты:
   ```bash
-  sudo apt update && sudo apt install -y nginx certbot python3-certbot-nginx
+  sudo apt update && sudo apt install -y ca-certificates curl nginx certbot python3-certbot-nginx
   ```
-- **Authelia** (`>= 4.38`): скачать актуальный `.deb`-пакет со страницы [GitHub Releases Authelia](https://github.com/authelia/authelia/releases) и установить:
+- **Authelia** (из официального APT-репозитория):
   ```bash
-  sudo apt install -y ./authelia_*_amd64.deb
+  sudo curl -fsSL https://www.authelia.com/keys/authelia-security.gpg -o /usr/share/keyrings/authelia-security.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/authelia-security.gpg] https://apt.authelia.com stable main" | sudo tee /etc/apt/sources.list.d/authelia.list > /dev/null
+  sudo apt update && sudo apt install -y authelia
   ```
 - **TLS-сертификат** (выпустить до включения конфига Nginx, пока Nginx остановлен или со стандартным конфигом):
   ```bash
