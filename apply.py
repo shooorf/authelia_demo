@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 import secrets
 import shlex
-import stat
 import sys
 import tomllib
 from urllib.parse import urlsplit
@@ -42,37 +41,6 @@ def require_slug(mapping: dict, key: str, default: str | None = None, label: str
     if not val or not SLUG_RE.match(val):
         fail(f"Поле '{name}' = '{val}' некорректно (допустимы только a-z, 0-9, '-' и '_').")
     return val
-
-
-def check_tls_files(cert_path: str, key_path: str, domain: str, is_certbot: bool) -> list[str]:
-    """Проверяет наличие TLS-сертификата и ключа с учётом прав 0700 на /etc/letsencrypt/live."""
-    notes: list[str] = []
-    renewal_checked = False
-
-    for label, p in (("ssl_certificate", cert_path), ("ssl_certificate_key", key_path)):
-        try:
-            mode = Path(p).stat().st_mode
-        except (FileNotFoundError, NotADirectoryError):
-            hint = (
-                f"Выпустите сертификат Certbot для '{domain}' или укажите свои пути в portal.toml."
-                if is_certbot
-                else "Проверьте пути ssl_certificate / ssl_certificate_key в portal.toml."
-            )
-            fail(f"Файл {label} не найден: {p}\n  {hint}")
-        except PermissionError:
-            if is_certbot and not renewal_checked:
-                renewal = Path(f"/etc/letsencrypt/renewal/{domain}.conf")
-                if not renewal.is_file():
-                    fail(f"Сертификат Let's Encrypt для '{domain}' не найден (нет {renewal}).")
-                notes.append(f"Сертификат Let's Encrypt подтверждён через {renewal}.")
-                renewal_checked = True
-            elif not is_certbot:
-                notes.append(f"Нет прав без sudo для проверки '{p}' (проверит 'sudo nginx -t').")
-        else:
-            if not stat.S_ISREG(mode):
-                fail(f"Путь {label} не является обычным файлом: {p}")
-
-    return notes
 
 
 def patch_toml(raw: str, kv_updates: dict[str, str], stand_updates: dict[int, str]) -> str:
@@ -131,9 +99,13 @@ def main() -> None:
 
     base_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Генератор конфигов портала демостендов.")
+    parser.add_argument(
+        "--init",
+        action="store_true",
+        help="Вывести полный набор команд для первичной настройки сервера",
+    )
     parser.add_argument("--config", type=Path, default=base_dir / "portal.toml")
     parser.add_argument("--out-dir", type=Path, default=base_dir / "build")
-    parser.add_argument("--skip-cert-check", action="store_true")
     args = parser.parse_args()
 
     config_path: Path = args.config.resolve()
@@ -166,11 +138,6 @@ def main() -> None:
     ssl_key = raw_key or f"/etc/letsencrypt/live/{domain}/privkey.pem"
     if any(c in ssl_cert + ssl_key for c in ';\n\r"\''):
         fail("Пути к сертификатам содержат недопустимые символы.")
-
-    if args.skip_cert_check:
-        warnings.append(f"Проверка сертификатов пропущена (--skip-cert-check): {ssl_cert}")
-    else:
-        warnings.extend(check_tls_files(ssl_cert, ssl_key, domain, is_certbot=not raw_cert))
 
     gate_name = require_slug(data, "gate_name", "gate")
     portal_name = require_slug(data, "portal_name", "portal")
@@ -345,14 +312,13 @@ def main() -> None:
             f"      Upstream    : {s['url']}  (--root-path /{s['full_path']})"
         )
 
-    print("\n--- Команды для применения на сервере ---")
-    first_deploy = os.name == "posix" and not Path("/etc/nginx/sites-enabled/demo.conf").exists()
+    print("\n--- Команды для применения на сервере (строго по одной) ---")
     cp_conf = f"sudo install -m 600 -o authelia -g authelia {q_conf} /etc/authelia/configuration.yml"
     cp_users = "sudo install -m 600 -o authelia -g authelia users_db.yml /etc/authelia/users_database.yml"
     cp_html = f"sudo install -D -m 644 {q_html} /var/www/demo_portal/index.html"
     cp_demo = f"sudo install -m 644 {q_demo} /etc/nginx/sites-available/demo.conf"
 
-    if first_deploy:
+    if args.init:
         cmds = [
             "sudo install -d -m 750 -o authelia -g authelia /etc/authelia /var/lib/authelia /var/log/authelia",
             cp_conf,
@@ -362,8 +328,9 @@ def main() -> None:
             "sudo rm -f /etc/nginx/sites-enabled/default",
             "sudo ln -sf /etc/nginx/sites-available/demo.conf /etc/nginx/sites-enabled/demo.conf",
             "sudo -u authelia authelia config validate --config /etc/authelia/configuration.yml",
-            "sudo systemctl enable --now authelia",
-            "sudo nginx -t && sudo systemctl reload nginx",
+            "sudo nginx -t",
+            "sudo systemctl enable authelia && sudo systemctl restart authelia",
+            "sudo systemctl reload nginx",
         ]
     elif had_prev and not changed["configuration.yml"] and any(changed.values()):
         cmds = ["# Конфиг Authelia не изменился — рестарт authelia не нужен (сессии сохранятся):"]
@@ -384,7 +351,7 @@ def main() -> None:
         ])
     print("\n".join(cmds))
 
-    if not first_deploy and (base_dir / "users_db.yml").is_file():
+    if not args.init:
         print(f"\n# Если менялся users_db.yml (подхватывается на лету без рестарта):\n{cp_users}")
 
 

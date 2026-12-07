@@ -1,7 +1,7 @@
 domain = "demo.yourdomain.com"
 
 # Оставьте пустыми для стандартных путей Let's Encrypt (/etc/letsencrypt/live/<domain>/...),
-# либо укажите пути к своему готовому сертификату и ключу. apply.py проверит наличие файлов на диске.
+# либо укажите пути к своему готовому сертификату и ключу.
 ssl_certificate     = ""
 ssl_certificate_key = ""
 
