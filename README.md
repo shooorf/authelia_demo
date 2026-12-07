@@ -1,0 +1,76 @@
+# Портал демостендов (Authelia + Nginx)
+
+## 1. Что установить (Ubuntu 24.04 / Debian 12+)
+
+- **Nginx** (`>= 1.20`) и **Certbot**:
+  ```bash
+  sudo apt update && sudo apt install -y nginx certbot python3-certbot-nginx
+  ```
+- **Authelia** (`>= 4.38`): скачать актуальный `.deb`-пакет со страницы [GitHub Releases Authelia](https://github.com/authelia/authelia/releases) и установить:
+  ```bash
+  sudo apt install -y ./authelia_*_amd64.deb
+  ```
+- **TLS-сертификат** (выпустить до включения конфига Nginx, пока Nginx остановлен или со стандартным конфигом):
+  ```bash
+  sudo certbot certonly --nginx -d demo.yourdomain.com
+  ```
+- **Сеть:** убедитесь, что порты демостендов (`8001–8003` на `10.0.0.11–13`) доступны только из приватной сети прокси-сервера и не торчат напрямую в интернет.
+
+## 2. Генерация секретов и паролей
+
+1. Сгенерировать **3 разные случайные строки** по 64 символа и вставить их в `authelia_config.yml` (`jwt_secret`, `session.secret`, `storage.encryption_key`):
+   ```bash
+   authelia crypto rand --length 64 --charset alphanumeric
+   # или: openssl rand -hex 32
+   ```
+2. Сгенерировать `argon2id`-хэш пароля для каждого пользователя в `users_db.yml`:
+   ```bash
+   authelia crypto hash generate argon2 --password 'ПАРОЛЬ_КЛИЕНТА'
+   ```
+   *(Благодаря `watch: true` правки в `users_database.yml` подхватываются на лету без перезапуска Authelia.)*
+
+## 3. Куда положить файлы и какие права выставить
+
+| Файл в репозитории | Куда положить на сервере | Владелец и права |
+|---|---|---|
+| `authelia_config.yml` | `/etc/authelia/configuration.yml` | `authelia:authelia`, `0600` |
+| `users_db.yml` | `/etc/authelia/users_database.yml` | `authelia:authelia`, `0600` |
+| `index.html` | `/var/www/demo_portal/index.html` | `root:root`, `0644` |
+| `nginx.conf` | `/etc/nginx/sites-available/demo.conf` | `root:root`, `0644` |
+
+Команды подготовки директорий и прав:
+```bash
+sudo mkdir -p /etc/authelia /var/lib/authelia /var/log/authelia /var/www/demo_portal
+
+sudo cp authelia_config.yml /etc/authelia/configuration.yml
+sudo cp users_db.yml        /etc/authelia/users_database.yml
+sudo cp index.html          /var/www/demo_portal/index.html
+sudo cp nginx.conf          /etc/nginx/sites-available/demo.conf
+
+sudo chown -R authelia:authelia /etc/authelia /var/lib/authelia /var/log/authelia
+sudo chmod 750 /etc/authelia /var/lib/authelia /var/log/authelia
+sudo chmod 600 /etc/authelia/configuration.yml /etc/authelia/users_database.yml
+sudo chmod 755 /var/www/demo_portal && sudo chmod 644 /var/www/demo_portal/index.html
+
+# Убираем дефолтный сайт Nginx (чтобы не конфликтовал default_server) и включаем наш
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -sf /etc/nginx/sites-available/demo.conf /etc/nginx/sites-enabled/demo.conf
+```
+
+## 4. Проверка и запуск
+
+```bash
+sudo -u authelia authelia config validate --config /etc/authelia/configuration.yml
+sudo systemctl enable --now authelia
+
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+## 5. Памятка для стендов (FastAPI / Flask)
+
+- Имя вошедшего пользователя приходит в HTTP-заголовке `Remote-User` (в FastAPI: `request.headers.get("remote-user")`, во Flask: `request.headers.get("Remote-User")`).
+- Чтобы у FastAPI корректно открывался `/docs` (`openapi.json`) и работали относительные пути внутри подпапки `/stand-.../`, запускайте Uvicorn с `--root-path`:
+  ```bash
+  uvicorn app:app --host 0.0.0.0 --port 8001 --root-path /stand-9b1e4d-1
+  ```

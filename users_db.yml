@@ -1,0 +1,26 @@
+users:
+  sales_demo:
+    disabled: false
+    displayname: 'Sales Team'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$...'
+    email: 'sales@portal.local'
+    groups:
+      - 'sales'
+
+  client_alfa:
+    disabled: false
+    displayname: 'Client Alfa'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$...'
+    email: 'alfa@portal.local'
+    groups:
+      - 'stand_1'
+      - 'stand_3'
+
+  client_beta:
+    disabled: false
+    displayname: 'Client Beta'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$...'
+    email: 'beta@portal.local'
+    groups:
+      - 'stand_2'
+      - 'stand_3'
