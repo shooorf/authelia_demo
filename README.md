@@ -21,14 +21,24 @@
     ```
 - **Сеть:** убедитесь, что порты демостендов (`8001–8003` на `10.0.0.11–13`) доступны только из приватной сети прокси-сервера и не торчат напрямую в интернет.
 
-## 2. Генерация секретов и паролей
+## 2. Настройка домена, случайных путей, секретов и паролей
 
-1. Сгенерировать **3 разные случайные строки** по 64 символа и вставить их в `authelia_config.yml` (`jwt_secret`, `session.secret`, `storage.encryption_key`):
+1. Заменить `demo.yourdomain.com` на свой реальный домен в двух файлах:
+   - `nginx.conf` — `server_name` и пути к сертификату (`ssl_certificate` / `ssl_certificate_key`), плюс проверить IP/порты стендов в блоках `location /stand-.../`.
+   - `authelia_config.yml` — `session.cookies[0].domain`, `session.cookies[0].authelia_url` и поле `domain` во всех правилах `access_control.rules`.
+   ```bash
+   sed -i 's/demo\.yourdomain\.com/ВАШ_ДОМЕН/g' nginx.conf authelia_config.yml
+   ```
+2. **Сменить примеры случайных путей** (`gate-7f3a9c4e`, `portal-8a2b`, `stand-9b1e4d-1`, `stand-3c8a2f-2`, `stand-6d5f1a-3` приведены только для примера — не используйте их как есть). Сгенерировать новые суффиксы можно через `openssl rand -hex 4` и синхронно заменить их в трёх файлах:
+   - `gate-...` — в `nginx.conf`, `authelia_config.yml` (`server.address`, `authelia_url`) и `index.html` (ссылка `/logout`).
+   - `portal-...` — в `nginx.conf` и `authelia_config.yml` (`access_control.rules`).
+   - `stand-...` — в `nginx.conf`, `authelia_config.yml` (`access_control.rules`), `index.html` и во флаге `--root-path` при запуске FastAPI на стендах.
+3. Сгенерировать **3 разные случайные строки** по 64 символа и вставить их в `authelia_config.yml` (`jwt_secret`, `session.secret`, `storage.encryption_key`):
    ```bash
    authelia crypto rand --length 64 --charset alphanumeric
    # или: openssl rand -hex 32
    ```
-2. Сгенерировать `argon2id`-хэш пароля для каждого пользователя в `users_db.yml`:
+4. Сгенерировать `argon2id`-хэш пароля для каждого пользователя в `users_db.yml`:
    ```bash
    authelia crypto hash generate argon2 --password 'ПАРОЛЬ_КЛИЕНТА'
    ```
