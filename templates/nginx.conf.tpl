@@ -15,7 +15,7 @@ server {
 
 server {
     listen 80;
-    server_name demo.yourdomain.com;
+    server_name {{DOMAIN}};
 
     location / {
         return 444;
@@ -30,10 +30,10 @@ server {
 server {
     # Для Nginx >= 1.25.1 вместо параметра http2 в listen используйте отдельную директиву: http2 on;
     listen 443 ssl http2;
-    server_name demo.yourdomain.com;
+    server_name {{DOMAIN}};
 
-    ssl_certificate     /etc/letsencrypt/live/demo.yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/demo.yourdomain.com/privkey.pem;
+    ssl_certificate     {{SSL_CERTIFICATE}};
+    ssl_certificate_key {{SSL_CERTIFICATE_KEY}};
     ssl_protocols       TLSv1.2 TLSv1.3;
 
     proxy_hide_header Referrer-Policy;
@@ -51,7 +51,7 @@ server {
     open_file_cache      off;
 
     # Лимиты под загрузку видео и долгие видеопотоки / WebSockets
-    client_max_body_size 500m;
+    client_max_body_size {{MAX_UPLOAD_SIZE}};
     proxy_read_timeout   3600s;
     proxy_send_timeout   3600s;
 
@@ -85,12 +85,12 @@ server {
         proxy_set_header        X-Forwarded-For $remote_addr;
     }
 
-    location ^~ /gate-7f3a9c4e/api/authz/ {
+    location ^~ /{{GATE_PATH}}/api/authz/ {
         auth_request off;
         return 403;
     }
 
-    location = /gate-7f3a9c4e/api/firstfactor {
+    location = /{{GATE_PATH}}/api/firstfactor {
         auth_request         off;
         client_max_body_size 1m;
         limit_req            zone=authelia_login burst=20 nodelay;
@@ -101,12 +101,12 @@ server {
         proxy_set_header     X-Forwarded-For   $remote_addr;
     }
 
-    location = /gate-7f3a9c4e {
+    location = /{{GATE_PATH}} {
         auth_request off;
-        return 302 /gate-7f3a9c4e/;
+        return 302 /{{GATE_PATH}}/;
     }
 
-    location /gate-7f3a9c4e/ {
+    location /{{GATE_PATH}}/ {
         auth_request         off;
         client_max_body_size 1m;
         proxy_pass           http://127.0.0.1:9091;
@@ -115,11 +115,11 @@ server {
         proxy_set_header     X-Forwarded-For   $remote_addr;
     }
 
-    location = /portal-8a2b {
-        return 302 /portal-8a2b/;
+    location = /{{PORTAL_PATH}} {
+        return 302 /{{PORTAL_PATH}}/;
     }
 
-    location /portal-8a2b/ {
+    location /{{PORTAL_PATH}}/ {
         alias /var/www/demo_portal/;
         index index.html;
         add_header Strict-Transport-Security "max-age=31536000" always;
@@ -128,7 +128,5 @@ server {
         add_header Cache-Control             "no-store" always;
     }
 
-    location /stand-9b1e4d-1/ { proxy_pass http://10.0.0.11:8001/; }
-    location /stand-3c8a2f-2/ { proxy_pass http://10.0.0.12:8002/; }
-    location /stand-6d5f1a-3/ { proxy_pass http://10.0.0.13:8003/; }
+{{STAND_LOCATIONS}}
 }

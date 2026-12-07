@@ -1,5 +1,5 @@
 server:
-  address: 'tcp://127.0.0.1:9091/gate-7f3a9c4e'
+  address: 'tcp://127.0.0.1:9091/{{GATE_PATH}}'
   endpoints:
     authz:
       check:
@@ -21,7 +21,7 @@ webauthn:
 
 identity_validation:
   reset_password:
-    jwt_secret: '__AUTHELIA_JWT_SECRET__'
+    jwt_secret: '{{JWT_SECRET}}'
 
 authentication_backend:
   password_reset:
@@ -39,17 +39,17 @@ regulation:
   ban_time: '5m'
 
 session:
-  secret: '__AUTHELIA_SESSION_SECRET__'
+  secret: '{{SESSION_SECRET}}'
   cookies:
     - name: 'sid'
-      domain: 'demo.yourdomain.com'
-      authelia_url: 'https://demo.yourdomain.com/gate-7f3a9c4e'
+      domain: '{{DOMAIN}}'
+      authelia_url: 'https://{{DOMAIN}}/{{GATE_PATH}}'
       same_site: 'lax'
       expiration: '8h'
       inactivity: '1h'
 
 storage:
-  encryption_key: '__AUTHELIA_STORAGE_KEY__'
+  encryption_key: '{{STORAGE_KEY}}'
   local:
     path: '/var/lib/authelia/db.sqlite3'
 
@@ -61,34 +61,8 @@ access_control:
   default_policy: 'deny'
   rules:
     # Портал со списком стендов: неявно доступен любому залогиненному пользователю, знающему ссылку
-    - domain: 'demo.yourdomain.com'
+    - domain: '{{DOMAIN}}'
       resources:
-        - '^/portal-8a2b([/?].*)?$'
+        - '^/{{PORTAL_PATH_REGEX}}([/?].*)?$'
       policy: 'one_factor'
-
-    # Демостенд 1
-    - domain: 'demo.yourdomain.com'
-      resources:
-        - '^/stand-9b1e4d-1([/?].*)?$'
-      subject:
-        - 'group:sales'
-        - 'group:stand_1'
-      policy: 'one_factor'
-
-    # Демостенд 2
-    - domain: 'demo.yourdomain.com'
-      resources:
-        - '^/stand-3c8a2f-2([/?].*)?$'
-      subject:
-        - 'group:sales'
-        - 'group:stand_2'
-      policy: 'one_factor'
-
-    # Демостенд 3
-    - domain: 'demo.yourdomain.com'
-      resources:
-        - '^/stand-6d5f1a-3([/?].*)?$'
-      subject:
-        - 'group:sales'
-        - 'group:stand_3'
-      policy: 'one_factor'
+{{STAND_RULES}}

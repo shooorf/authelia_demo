@@ -1,0 +1,47 @@
+domain = "demo.yourdomain.com"
+
+# Оставьте пустыми для стандартных путей Let's Encrypt (/etc/letsencrypt/live/<domain>/...),
+# либо укажите пути к своему готовому сертификату и ключу. apply.py проверит наличие файлов на диске.
+ssl_certificate     = ""
+ssl_certificate_key = ""
+
+# Префиксы служебных путей и их случайные хвосты (пустые *_suffix заполнятся автоматически один раз)
+gate_name     = "gate"
+gate_suffix   = ""
+
+portal_name   = "portal"
+portal_suffix = ""
+
+portal_title    = "Демостенды"
+sales_group     = "sales"
+max_upload_size = "500m"
+
+# НЕ заполняйте вручную — apply.py сам сгенерирует и сохранит секреты при первом запуске
+[secrets]
+jwt_secret     = ""
+session_secret = ""
+storage_key    = ""
+
+# Список демостендов.
+# short_name — префикс URL и одновременно имя группы для users_db.yml (латиница, цифры, '-' и '_').
+# suffix     — оставьте пустым "" (или не указывайте), apply.py один раз сгенерирует хвост сам.
+# url        — внутренний адрес стенда в локальной сети (завершающий '/' добавится автоматически).
+# title      — название стенда на общей странице портала для сейлов.
+
+[[stands]]
+short_name = "ocr"
+suffix     = ""
+url        = "http://10.0.0.11:8001/"
+title      = "OCR: Распознавание документов"
+
+[[stands]]
+short_name = "ppe-control"
+suffix     = ""
+url        = "http://127.0.0.1:8002/"
+title      = "Контроль СИЗ"
+
+[[stands]]
+short_name = "face-id"
+suffix     = ""
+url        = "http://10.0.0.13:8003/"
+title      = "Face ID"

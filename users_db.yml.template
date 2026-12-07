@@ -1,5 +1,5 @@
 users:
-  sales_demo:
+  sales_team:
     disabled: false
     displayname: 'Sales Team'
     password: '$argon2id$v=19$m=65536,t=3,p=4$...'
@@ -13,8 +13,8 @@ users:
     password: '$argon2id$v=19$m=65536,t=3,p=4$...'
     email: 'alfa@portal.local'
     groups:
-      - 'stand_1'
-      - 'stand_3'
+      - 'ocr'
+      - 'face-id'
 
   client_beta:
     disabled: false
@@ -22,5 +22,5 @@ users:
     password: '$argon2id$v=19$m=65536,t=3,p=4$...'
     email: 'beta@portal.local'
     groups:
-      - 'stand_2'
-      - 'stand_3'
+      - 'ppe-control'
+      - 'face-id'
