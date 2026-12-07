@@ -22,7 +22,7 @@
   ```
 - **TLS-сертификат** (на выбор):
   - **Готовый сертификат** (снаружи достаточно пробросить только порт `443`): положите цепочку и ключ по путям из `nginx.conf` (`ssl_certificate` / `ssl_certificate_key`, права на приватный ключ `0600`) или укажите в `nginx.conf` свои пути.
-  - **Опционально — выпуск через Certbot** (требует проброса порта `80` снаружи для проверки Let's Encrypt; выполнять до включения нашего конфига Nginx):
+  - **Опционально — выпуск через Certbot** (требует предварительного проброса порта `80` и настройки DNS `A`-записи из п. 2.1–2.2; команду `certbot` выполнять после привязки домена, но до включения нашего конфига Nginx):
     ```bash
     sudo apt install -y certbot python3-certbot-nginx
     sudo certbot certonly --nginx -d demo.yourdomain.com --deploy-hook "systemctl reload nginx"
@@ -32,7 +32,7 @@
 ## 2. Настройка сети, домена, случайных путей и секретов
 
 1. **Узнать внешний IP и пробросить порт `443`:** посмотрите выделенный публичный IP в облачной консоли и через консоль облака пробросьте на локальный IP сервера порт `443/tcp` (а также `80/tcp`, если используете Certbot для сертификата).
-2. **Получить домен и привязать его к внешнему IP:** зарегистрируйте домен (или выделите поддомен у существующего) и создайте в настройках DNS `A`-запись, указывающую на этот внешний IP.
+2. **Получить домен и привязать его к внешнему IP:** зарегистрируйте домен (или выделите поддомен у существующего) и создайте в настройках DNS `A`-запись, указывающую на этот внешний IP *(если используете Certbot — после обновления DNS выпустите сертификат командой из раздела 1)*.
 3. **Заменить `demo.yourdomain.com` на свой реальный домен** в двух файлах:
    - `nginx.conf` — `server_name` и пути к сертификату (`ssl_certificate` / `ssl_certificate_key`).
    - `authelia_config.yml` — `session.cookies[0].domain`, `session.cookies[0].authelia_url` и поле `domain` во всех правилах `access_control.rules`.
@@ -46,7 +46,7 @@
      - `gate-<суффикс>` — в `nginx.conf`, `authelia_config.yml` (`server.address`, `authelia_url`) и `index.html` (ссылка `/logout`).
      - `portal-<суффикс>` — в `nginx.conf` и `authelia_config.yml` (`access_control.rules`).
      - `<имя-стенда>-<суффикс>` — в `nginx.conf`, `authelia_config.yml` (`access_control.rules`), `index.html` и во флаге `--root-path` при запуске FastAPI на стендах.
-   - Отредактируйте `index.html` под актуальный список ваших демостендов (опционально можно добавить туда корпоративный дизайн/верстку, сохранив `<meta name="referrer" content="no-referrer">` и ссылку выхода).
+   - Отредактируйте `index.html` под актуальный список ваших демостендов (опционально можно добавить туда корпоративный дизайн/верстку, сохранив мета-теги `<meta name="referrer" content="no-referrer">`, `<meta name="robots" content="noindex, nofollow">` и ссылку выхода).
    - **Пример итоговых ссылок:**
      - Прямая ссылка на демостенд (отправляется клиенту): `https://demo.yourdomain.com/ppe-control-4b92e1/`
      - Ссылка на общий портал (для сейлов): `https://demo.yourdomain.com/portal-c4e91a/`
@@ -101,6 +101,10 @@ sudo systemctl reload nginx
 
 # Если сертификат выпускался через Certbot — проверить автопродление:
 sudo certbot renew --dry-run
+
+# После первого входа снаружи убедиться, что проброс порта 443 сохраняет реальный внешний IP клиента
+# (если вместо него в логе локальный IP шлюза 10.x.x.x — уберите '- ip' из regulation.modes в configuration.yml):
+sudo tail -n 5 /var/log/nginx/demo_audit.log
 ```
 
 ## 5. Памятка для стендов (FastAPI / Flask)

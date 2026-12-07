@@ -34,9 +34,9 @@ regulation:
   modes:
     - 'ip'
     - 'user'
-  max_retries: 5
+  max_retries: 15
   find_time: '2m'
-  ban_time: '10m'
+  ban_time: '5m'
 
 session:
   secret: '__AUTHELIA_SESSION_SECRET__'
