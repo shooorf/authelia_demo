@@ -29,24 +29,34 @@
     ```
 - **Сеть:** убедитесь, что порты демостендов (`8001–8003` на `10.0.0.11–13`) доступны только из приватной сети прокси-сервера и не торчат напрямую в интернет.
 
-## 2. Настройка домена, случайных путей, секретов и паролей
+## 2. Настройка сети, домена, случайных путей и секретов
 
-1. Заменить `demo.yourdomain.com` на свой реальный домен в двух файлах:
-   - `nginx.conf` — `server_name` и пути к сертификату (`ssl_certificate` / `ssl_certificate_key`), плюс проверить IP/порты стендов в блоках `location /stand-.../`.
+1. **Узнать внешний IP и пробросить порт `443`:** посмотрите выделенный публичный IP в облачной консоли и через консоль облака пробросьте на локальный IP сервера порт `443/tcp` (а также `80/tcp`, если используете Certbot для сертификата).
+2. **Получить домен и привязать его к внешнему IP:** зарегистрируйте домен (или выделите поддомен у существующего) и создайте в настройках DNS `A`-запись, указывающую на этот внешний IP.
+3. **Заменить `demo.yourdomain.com` на свой реальный домен** в двух файлах:
+   - `nginx.conf` — `server_name` и пути к сертификату (`ssl_certificate` / `ssl_certificate_key`).
    - `authelia_config.yml` — `session.cookies[0].domain`, `session.cookies[0].authelia_url` и поле `domain` во всех правилах `access_control.rules`.
    ```bash
    sed -i 's/demo\.yourdomain\.com/ВАШ_ДОМЕН/g' nginx.conf authelia_config.yml
    ```
-2. **Сменить примеры случайных путей** (`gate-7f3a9c4e`, `portal-8a2b`, `stand-9b1e4d-1`, `stand-3c8a2f-2`, `stand-6d5f1a-3` приведены только для примера — не используйте их как есть). Сгенерировать новые суффиксы можно через `openssl rand -hex 4` и синхронно заменить их в трёх файлах:
-   - `gate-...` — в `nginx.conf`, `authelia_config.yml` (`server.address`, `authelia_url`) и `index.html` (ссылка `/logout`).
-   - `portal-...` — в `nginx.conf` и `authelia_config.yml` (`access_control.rules`).
-   - `stand-...` — в `nginx.conf`, `authelia_config.yml` (`access_control.rules`), `index.html` и во флаге `--root-path` при запуске FastAPI на стендах.
-3. Сгенерировать **3 разные случайные строки** по 64 символа и вставить их в `authelia_config.yml` (`jwt_secret`, `session.secret`, `storage.encryption_key`):
+4. **Прописать реальные внутренние IP-адреса и порты демостендов** в конце `nginx.conf` (вместо примеров `10.0.0.11:8001` и т.д., обязательно сохраняя завершающий слэш `/` в `proxy_pass http://<IP>:<PORT>/;`), а также добавить или удалить строки `location` под фактическое количество стендов.
+5. **Сменить примеры путей и настроить `index.html`** (`gate-7f3a9c4e`, `portal-8a2b`, `stand-9b1e4d-1` и др. приведены только для примера — не используйте их как есть):
+   - Вместо безликих `stand-*` задайте **осмысленные названия стендов, но обязательно со случайным суффиксом в конце** (сгенерировать суффикс: `openssl rand -hex 3`), например: `ocr-a8f31c`, `ppe-control-4b92e1`, `face-id-7d20a9`.
+   - Синхронно пропишите новые пути в конфигурациях:
+     - `gate-<суффикс>` — в `nginx.conf`, `authelia_config.yml` (`server.address`, `authelia_url`) и `index.html` (ссылка `/logout`).
+     - `portal-<суффикс>` — в `nginx.conf` и `authelia_config.yml` (`access_control.rules`).
+     - `<имя-стенда>-<суффикс>` — в `nginx.conf`, `authelia_config.yml` (`access_control.rules`), `index.html` и во флаге `--root-path` при запуске FastAPI на стендах.
+   - Отредактируйте `index.html` под актуальный список ваших демостендов (опционально можно добавить туда корпоративный дизайн/верстку, сохранив `<meta name="referrer" content="no-referrer">` и ссылку выхода).
+   - **Пример итоговых ссылок:**
+     - Прямая ссылка на демостенд (отправляется клиенту): `https://demo.yourdomain.com/ppe-control-4b92e1/`
+     - Ссылка на общий портал (для сейлов): `https://demo.yourdomain.com/portal-c4e91a/`
+6. **Сгенерировать и автоматически подставить 3 секрета** в `authelia_config.yml` (вместо плейсхолдеров `__AUTHELIA_*__`):
    ```bash
-   authelia crypto rand --length 64 --charset alphanumeric
-   # или: openssl rand -hex 32
+   sed -i "s/__AUTHELIA_JWT_SECRET__/$(authelia crypto rand --length 64 --charset alphanumeric | awk '{print $NF}')/" authelia_config.yml
+   sed -i "s/__AUTHELIA_SESSION_SECRET__/$(authelia crypto rand --length 64 --charset alphanumeric | awk '{print $NF}')/" authelia_config.yml
+   sed -i "s/__AUTHELIA_STORAGE_KEY__/$(authelia crypto rand --length 64 --charset alphanumeric | awk '{print $NF}')/" authelia_config.yml
    ```
-4. Сгенерировать `argon2id`-хэш пароля для каждого пользователя в `users_db.yml`:
+7. **Сгенерировать `argon2id`-хэш пароля** для каждого пользователя в `users_db.yml`:
    ```bash
    authelia crypto hash generate argon2 --password 'ПАРОЛЬ_КЛИЕНТА'
    ```

@@ -21,7 +21,7 @@ webauthn:
 
 identity_validation:
   reset_password:
-    jwt_secret: 'СЛУЧАЙНАЯ_СТРОКА_64_СИМВОЛА_1'
+    jwt_secret: '__AUTHELIA_JWT_SECRET__'
 
 authentication_backend:
   password_reset:
@@ -39,7 +39,7 @@ regulation:
   ban_time: '10m'
 
 session:
-  secret: 'СЛУЧАЙНАЯ_СТРОКА_64_СИМВОЛА_2'
+  secret: '__AUTHELIA_SESSION_SECRET__'
   cookies:
     - name: 'sid'
       domain: 'demo.yourdomain.com'
@@ -49,7 +49,7 @@ session:
       inactivity: '1h'
 
 storage:
-  encryption_key: 'СЛУЧАЙНАЯ_СТРОКА_64_СИМВОЛА_3'
+  encryption_key: '__AUTHELIA_STORAGE_KEY__'
   local:
     path: '/var/lib/authelia/db.sqlite3'
 
