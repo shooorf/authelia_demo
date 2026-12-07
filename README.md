@@ -2,9 +2,9 @@
 
 ## 1. Что установить (Ubuntu 24.04 / Debian 12+)
 
-- **Nginx** (`>= 1.20`), **Certbot** и утилиты:
+- **Nginx** (`>= 1.20`) и базовые утилиты:
   ```bash
-  sudo apt update && sudo apt install -y ca-certificates curl nginx certbot python3-certbot-nginx
+  sudo apt update && sudo apt install -y ca-certificates curl nginx
   ```
 - **Authelia** (из официального APT-репозитория):
   ```bash
@@ -12,10 +12,13 @@
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/authelia-security.gpg] https://apt.authelia.com stable main" | sudo tee /etc/apt/sources.list.d/authelia.list > /dev/null
   sudo apt update && sudo apt install -y authelia
   ```
-- **TLS-сертификат** (выпустить до включения конфига Nginx, пока Nginx остановлен или со стандартным конфигом):
-  ```bash
-  sudo certbot certonly --nginx -d demo.yourdomain.com
-  ```
+- **TLS-сертификат** (на выбор):
+  - **Готовый сертификат** (снаружи достаточно пробросить только порт `443`): положите цепочку и ключ по путям из `nginx.conf` (`ssl_certificate` / `ssl_certificate_key`, права на приватный ключ `0600`) или укажите в `nginx.conf` свои пути.
+  - **Опционально — выпуск через Certbot** (требует проброса порта `80` снаружи для проверки Let's Encrypt; выполнять до включения нашего конфига Nginx):
+    ```bash
+    sudo apt install -y certbot python3-certbot-nginx
+    sudo certbot certonly --nginx -d demo.yourdomain.com
+    ```
 - **Сеть:** убедитесь, что порты демостендов (`8001–8003` на `10.0.0.11–13`) доступны только из приватной сети прокси-сервера и не торчат напрямую в интернет.
 
 ## 2. Генерация секретов и паролей
